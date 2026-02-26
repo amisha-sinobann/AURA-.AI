@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agentic AI Assistant Simulation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Three.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .haptic-feedback {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+            transform: translate3d(0, 0, 0);
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+        #d-container {
+            width: 100%;
+            height: 100%;
+            min-height: 250px;
+            border-radius: 0.5rem;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div class="container mx-auto p-4 md:p-8">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900">Agentic AI Assistant Simulation</h1>
+            <p class="text-gray-600 mt-2">A model of an AI assistant for visually impaired and general users, now with a 3D world view.</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Left Column: User Input & Scenarios -->
+            <div class="lg:col-span-1 bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-xl font-semibold mb-4">User Simulation</h2>
+                
+                <div class="mb-6">
+                    <label for="user-profile" class="block text-sm font-medium text-gray-700 mb-2">User Profile</label>
+                    <select id="user-profile" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500">
+                        <option>Visually Impaired</option>
+                        <option>Elderly</option>
+                        <option>General User</option>
+                    </select>
+                </div>
+
+                <div class="mb-6">
+                    <label for="scenario" class="block text-sm font-medium text-gray-700 mb-2">Select a Scenario</label>
+                    <select id="scenario" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500">
+                        <option value="grocery">Visually Impaired Grocery Order</option>
+                        <option value="navigation">Navigation & Scene Description</option>
+                        <option value="ecommerce">E-Commerce Price Comparison</option>
+                        <option value="emergency">Emergency Situation</option>
+                        <option value="smarthome">Smart Home Control</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="user-input" class="block text-sm font-medium text-gray-700 mb-2">User Command (Voice/Text)</label>
+                    <textarea id="user-input" rows="3" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500" placeholder="e.g., 'Order milk and eggs'"></textarea>
+                    <button id="send-command" class="mt-2 w-full bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">Send Command</button>
+                </div>
+            </div>
+
+            <!-- Right Column: Simulation Log -->
+            <div class="lg:col-span-2 bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-xl font-semibold mb-4">Simulation Log & Output</h2>
+                <div id="simulation-log" class="h-96 bg-gray-50 p-4 rounded-md overflow-y-auto border border-gray-200">
+                    <p class="text-gray-500">Simulation log will appear here...</p>
+                </div>
+            </div>
+
+            <!-- Bottom Section: System Status & 3D View -->
+            <div class="lg:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-8 mt-8">
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <h2 class="text-xl font-semibold mb-4">Wearable Device Emulation</h2>
+                    <div id="wearable-status" class="space-y-4">
+                        <div>
+                            <h3 class="font-medium">AI Glasses</h3>
+                            <p>Status: <span id="glasses-status" class="text-green-500 font-semibold">Active</span></p>
+                            <p>Camera: <span id="camera-status">Idle</span></p>
+                        </div>
+                        <div>
+                            <h3 class="font-medium">Bone-Conduction Earplugs</h3>
+                            <p>Status: <span id="earplugs-status" class="text-green-500 font-semibold">Active</span></p>
+                        </div>
+                        <div id="haptic-feedback-indicator" class="p-2 bg-gray-200 rounded-md text-center">
+                            Haptic Feedback
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <h2 class="text-xl font-semibold mb-4">AI Agent & System Status</h2>
+                    <div class="space-y-4">
+                        <p>Current Agent: <span id="current-agent" class="font-semibold">Idle</span></p>
+                        <p>Payment System: <span id="payment-status" class="font-semibold">Inactive</span></p>
+                        <p>Network: <span id="network-status" class="text-green-500 font-semibold">Connected</span></p>
+                    </div>
+                </div>
+                
+                <div class="bg-white p-6 rounded-lg shadow-md flex flex-col">
+                    <h2 class="text-xl font-semibold mb-4">3D World View</h2>
+                    <div id="3d-container" class="flex-grow"></div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- UI Elements ---
+            const scenarioSelect = document.getElementById('scenario');
+            const userInput = document.getElementById('user-input');
+            const sendCommandBtn = document.getElementById('send-command');
+            const simulationLog = document.getElementById('simulation-log');
+            const cameraStatus = document.getElementById('camera-status');
+            const hapticIndicator = document.getElementById('haptic-feedback-indicator');
+            const currentAgent = document.getElementById('current-agent');
+            const paymentStatus = document.getElementById('payment-status');
+            const container3D = document.getElementById('3d-container');
+
+            // --- 3D Scene Setup ---
+            let scene, camera, renderer, controls;
+            let userAvatar, aiAssistant, ground, destination, obstacle, smartLight, smartDoor;
+            let isNavigating = false;
+
+            function init3D() {
+                scene = new THREE.Scene();
+                scene.background = new THREE.Color(0xf0f0f0);
+
+                // Camera
+                camera = new THREE.PerspectiveCamera(75, container3D.clientWidth / container3D.clientHeight, 0.1, 1000);
+                camera.position.set(5, 5, 10);
+                camera.lookAt(scene.position);
+
+                // Renderer
+                renderer = new THREE.WebGLRenderer({ antialias: true });
+                renderer.setSize(container3D.clientWidth, container3D.clientHeight);
+                renderer.shadowMap.enabled = true;
+                container3D.appendChild(renderer.domElement);
+
+                // Controls
+                controls = new THREE.OrbitControls(camera, renderer.domElement);
+                controls.enableDamping = true;
+
+                // Lighting
+                const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+                scene.add(ambientLight);
+                const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+                directionalLight.position.set(10, 20, 5);
+                directionalLight.castShadow = true;
+                scene.add(directionalLight);
+
+                // Ground
+                const groundGeo = new THREE.PlaneGeometry(30, 30);
+                const groundMat = new THREE.MeshStandardMaterial({ color: 0xcccccc });
+                ground = new THREE.Mesh(groundGeo, groundMat);
+                ground.rotation.x = -Math.PI / 2;
+                ground.receiveShadow = true;
+                scene.add(ground);
+
+                // User Avatar
+                const userGeo = new THREE.CylinderGeometry(0.5, 0.5, 2, 32);
+                const userMat = new THREE.MeshStandardMaterial({ color: 0x0077ff });
+                userAvatar = new THREE.Mesh(userGeo, userMat);
+                userAvatar.position.y = 1;
+                userAvatar.castShadow = true;
+                scene.add(userAvatar);
+                
+                // AI Assistant Visualizer
+                const aiGeo = new THREE.IcosahedronGeometry(0.3, 0);
+                const aiMat = new THREE.MeshBasicMaterial({ color: 0x00ff99, wireframe: true });
+                aiAssistant = new THREE.Mesh(aiGeo, aiMat);
+                aiAssistant.position.set(0, 2.5, 0);
+                scene.add(aiAssistant);
+
+                window.addEventListener('resize', onWindowResize, false);
+                animate();
+            }
+
+            function onWindowResize() {
+                if (!container3D.clientWidth || !container3D.clientHeight) return;
+                camera.aspect = container3D.clientWidth / container3D.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container3D.clientWidth, container3D.clientHeight);
+            }
+
+            function animate() {
+                requestAnimationFrame(animate);
+                controls.update();
+                
+                aiAssistant.rotation.y += 0.01;
+                aiAssistant.position.x = userAvatar.position.x + 1;
+                aiAssistant.position.z = userAvatar.position.z + 1;
+
+                if (isNavigating && destination) {
+                    const direction = new THREE.Vector3().subVectors(destination.position, userAvatar.position).normalize();
+                    if(userAvatar.position.distanceTo(destination.position) > 0.1) {
+                        userAvatar.position.add(direction.multiplyScalar(0.05));
+                    } else {
+                        isNavigating = false;
+                    }
+                }
+
+                renderer.render(scene, camera);
+            }
+            
+            function reset3DScene() {
+                if (destination) scene.remove(destination);
+                if (obstacle) scene.remove(obstacle);
+                if (smartLight) scene.remove(smartLight);
+                if (smartDoor) scene.remove(smartDoor);
+                destination = obstacle = smartLight = smartDoor = null;
+                isNavigating = false;
+                userAvatar.position.set(0, 1, 0);
+            }
+
+            // --- Simulation Logic ---
+            const AgenticAICore = {
+                activeAgent: 'Idle',
+                context: {},
+
+                processCommand: function(command) {
+                    this.logUser(command);
+                    const lowerCaseCommand = command.toLowerCase();
+                    if (this.activeAgent === 'Payment') this.handlePayment(lowerCaseCommand);
+                    else if (lowerCaseCommand.includes('order') || lowerCaseCommand.includes('buy')) this.startScenario('Shopping', lowerCaseCommand);
+                    else if (lowerCaseCommand.includes('guide me') || lowerCaseCommand.includes('navigate')) this.startScenario('Navigation', lowerCaseCommand);
+                    else if (lowerCaseCommand.includes('scan') || lowerCaseCommand.includes('price')) this.startScenario('E-Commerce', lowerCaseCommand);
+                    else if (lowerCaseCommand.includes('help')) this.startScenario('Emergency', lowerCaseCommand);
+                    else if (lowerCaseCommand.includes('turn off') || lowerCaseCommand.includes('lock')) this.startScenario('SmartHome', lowerCaseCommand);
+                    else if ((this.activeAgent === 'Shopping' || this.activeAgent === 'E-Commerce') && lowerCaseCommand.includes('yes')) this.startPaymentFlow(this.context.order);
+                    else this.logSystem("I'm not sure how to handle that command. Can you please rephrase?");
+                },
+                
+                startScenario(agentName, command) {
+                    // Handle the 'Idle' case which might be passed from handleScenarioChange
+                    if (agentName === 'Idle') {
+                        this.deactivateAgent();
+                        reset3DScene();
+                        return;
+                    }
+
+                    this.activateAgent(agentName);
+                    reset3DScene();
+                    const handler = {
+                        'Shopping': this.handleShopping,
+                        'Navigation': this.handleNavigation,
+                        'E-Commerce': this.handleEcommerce,
+                        'Emergency': this.handleEmergency,
+                        'SmartHome': this.handleSmartHome
+                    };
+                    const handlerFunction = handler[agentName];
+                    if (handlerFunction) {
+                        handlerFunction.call(this, command);
+                    } else {
+                        console.error(`No handler found for agent: ${agentName}`);
+                        this.deactivateAgent();
+                    }
+                },
+
+                activateAgent: function(agentName) {
+                    this.activeAgent = agentName;
+                    currentAgent.textContent = agentName;
+                    this.logSystem(`Activated ${agentName} Agent.`);
+                    aiAssistant.material.color.set(0xffaa00);
+                },
+                
+                deactivateAgent: function() {
+                    this.activeAgent = 'Idle';
+                    currentAgent.textContent = 'Idle';
+                    aiAssistant.material.color.set(0x00ff99);
+                },
+
+                handleShopping: function(command) {
+                    const items = ["two liters of milk", "a dozen eggs"];
+                    this.context = { order: { items: items, total: 8.50 } };
+                    this.logSystem(`I've added ${items.join(' and ')} to your cart. The total is $${this.context.order.total}. Should I proceed?`);
+                },
+
+                handleNavigation: function(command) {
+                    // 3D setup
+                    const destGeo = new THREE.BoxGeometry(1, 2, 1);
+                    const destMat = new THREE.MeshStandardMaterial({ color: 0x00cc44 });
+                    destination = new THREE.Mesh(destGeo, destMat);
+                    destination.position.set(10, 1, -5);
+                    destination.castShadow = true;
+                    scene.add(destination);
+                    
+                    const obsGeo = new THREE.BoxGeometry(0.5, 1.5, 0.5);
+                    const obsMat = new THREE.MeshStandardMaterial({ color: 0xff3300 });
+                    obstacle = new THREE.Mesh(obsGeo, obsMat);
+                    obstacle.position.set(3, 0.75, 2);
+                    obstacle.castShadow = true;
+                    scene.add(obstacle);
+                    
+                    isNavigating = true;
+
+                    // Log output
+                    this.logSystem("Starting navigation to the nearest pharmacy.");
+                    setTimeout(() => this.logSystem("In 50 feet, turn left. Caution: obstacle detected ahead - a street sign."), 2000);
+                    setTimeout(() => this.logSystem("You are now passing a cafe on your right."), 4000);
+                    setTimeout(() => {
+                        this.logSystem("You have arrived at the pharmacy.");
+                        this.triggerHapticFeedback();
+                        this.deactivateAgent();
+                    }, 8000);
+                },
+                
+                handleSmartHome: function(command) {
+                    // 3D setup
+                    const lightGeo = new THREE.SphereGeometry(0.2, 16, 16);
+                    const lightMat = new THREE.MeshBasicMaterial({ color: 0xffff00 });
+                    smartLight = new THREE.Mesh(lightGeo, lightMat);
+                    smartLight.position.set(-5, 4, -5);
+                    scene.add(smartLight);
+
+                    const doorGeo = new THREE.BoxGeometry(0.2, 2.5, 1.5);
+                    const doorMat = new THREE.MeshStandardMaterial({ color: 0x8B4513 });
+                    smartDoor = new THREE.Mesh(doorGeo, doorMat);
+                    smartDoor.position.set(-8, 1.25, 0);
+                    scene.add(smartDoor);
+
+                    // Logic
+                    this.logSystem("Executing smart home command...");
+                    if (command.includes('lights')) {
+                        this.logSystem("Turning off all lights.");
+                        smartLight.material.color.set(0x333300);
+                    }
+                    if (command.includes('lock')) {
+                        this.logSystem("Locking the front door.");
+                        smartDoor.material.color.set(0x5a2d0c); // Darker brown
+                    }
+                    setTimeout(() => {
+                        this.logSystem("Actions completed.");
+                        this.triggerHapticFeedback();
+                        this.deactivateAgent();
+                    }, 1500);
+                },
+
+                handleEcommerce: function(command) {
+                    cameraStatus.textContent = 'Scanning Barcode...';
+                    this.logSystem("Scanning product barcode...");
+                    setTimeout(() => {
+                        cameraStatus.textContent = 'Idle';
+                        const product = { name: "Cereals", storePrice: 4.99, onlinePrice: 3.75 };
+                        this.context = { order: { items: [product.name], total: product.onlinePrice } };
+                        this.logSystem(`Product: ${product.name}. In-store: $${product.storePrice}. Online: $${product.onlinePrice}. Order online?`);
+                    }, 2000);
+                },
+
+                handleEmergency: function(command) {
+                    this.logSystem("Emergency detected! Contacting your emergency contact, John Doe.");
+                    this.triggerHapticFeedback();
+                    userAvatar.material.color.set(0xff0000); // User turns red
+                    setTimeout(() => this.logSystem("Sharing your current location. Help is on the way. Stay calm."), 2000);
+                    setTimeout(() => {
+                        this.logSystem("John Doe has been notified and is en route.");
+                        this.deactivateAgent();
+                        userAvatar.material.color.set(0x0077ff); // Reset color
+                    }, 4000);
+                },
+                
+                startPaymentFlow: function(order) {
+                    this.activateAgent('Payment');
+                    paymentStatus.textContent = 'Pending Authentication';
+                    this.logSystem("To complete the payment, please say your voice passphrase.");
+                },
+
+                handlePayment: function(command) {
+                     if (paymentStatus.textContent === 'Pending Authentication') {
+                        this.logSystem("Voice passphrase recognized. Authenticated.");
+                        paymentStatus.textContent = 'Processing';
+                        this.triggerHapticFeedback();
+                        setTimeout(() => {
+                            const otp = Math.floor(100000 + Math.random() * 900000);
+                            this.context.otp = otp;
+                            this.logSystem(`For security, your OTP is ${otp}. Please confirm.`);
+                             paymentStatus.textContent = 'Pending OTP';
+                        }, 2000);
+                    } else if (paymentStatus.textContent === 'Pending OTP') {
+                        if (command.includes(this.context.otp)) {
+                            this.logSystem("OTP confirmed. Payment successful!");
+                            this.triggerHapticFeedback();
+                            paymentStatus.textContent = 'Completed';
+                             setTimeout(() => {
+                                this.logSystem("Your order has been placed.");
+                                paymentStatus.textContent = 'Inactive';
+                                this.deactivateAgent();
+                            }, 2000);
+                        } else {
+                            this.logSystem("Incorrect OTP. Please try again.");
+                        }
+                    }
+                },
+                
+                logUser: function(message) { logMessage(`<strong>You:</strong> ${message}`); },
+                logSystem: function(message) { logMessage(`<strong>Assistant:</strong> ${message}`); },
+
+                triggerHapticFeedback: function() {
+                    hapticIndicator.classList.add('haptic-feedback', 'bg-blue-500', 'text-white');
+                    hapticIndicator.classList.remove('bg-gray-200');
+                    setTimeout(() => {
+                        hapticIndicator.classList.remove('haptic-feedback', 'bg-blue-500', 'text-white');
+                        hapticIndicator.classList.add('bg-gray-200');
+                    }, 600);
+                }
+            };
+            
+            function logMessage(html) {
+                const p = document.createElement('p');
+                p.innerHTML = html;
+                p.className = 'mb-2';
+                const isScrolledToBottom = simulationLog.scrollHeight - simulationLog.clientHeight <= simulationLog.scrollTop + 5;
+                if (simulationLog.children.length === 1 && simulationLog.children[0].textContent.includes('will appear here')) {
+                    simulationLog.innerHTML = '';
+                }
+                simulationLog.appendChild(p);
+                if (isScrolledToBottom) simulationLog.scrollTop = simulationLog.scrollHeight;
+            }
+
+            function handleScenarioChange() {
+                const selectedScenario = scenarioSelect.value;
+                simulationLog.innerHTML = '<p class="text-gray-500">New scenario selected. Ready for command.</p>';
+                paymentStatus.textContent = 'Inactive';
+                cameraStatus.textContent = 'Idle';
+                const prompts = {
+                    grocery: "Order two liters of milk and a dozen eggs.",
+                    navigation: "Guide me to the nearest pharmacy.",
+                    ecommerce: "Scan this barcode and compare prices.",
+                    emergency: "I need help.",
+                    smarthome: "Turn off the lights and lock the door."
+                };
+                const scenarioToAgentMap = {
+                    grocery: 'Shopping',
+                    navigation: 'Navigation',
+                    ecommerce: 'E-Commerce',
+                    emergency: 'Emergency',
+                    smarthome: 'SmartHome'
+                };
+
+                userInput.value = prompts[selectedScenario] || "";
+                const agentName = scenarioToAgentMap[selectedScenario] || 'Idle';
+                AgenticAICore.startScenario(agentName, userInput.value);
+            }
+
+            sendCommandBtn.addEventListener('click', () => {
+                const command = userInput.value.trim();
+                if (command) {
+                    AgenticAICore.processCommand(command);
+                    userInput.value = '';
+                }
+            });
+            
+            userInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendCommandBtn.click(); } });
+            scenarioSelect.addEventListener('change', handleScenarioChange);
+
+            // Initialize
+            init3D();
+            handleScenarioChange();
+        });
+    </script>
+</body>
+</html>
+
